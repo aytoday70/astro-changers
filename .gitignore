@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.vercel/
+# runtime data created while using the app locally
+data/downloads/*
+data/cubes/*
+data/tmp/*
+!data/downloads/.gitkeep
+!data/cubes/.gitkeep
+!data/tmp/.gitkeep

@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#070b16">
+  <title>Astro Changers | SPHEREx Detective Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <div class="sky-backdrop" aria-hidden="true"></div><canvas id="twinkleCanvas" class="twinkle-canvas" aria-hidden="true"></canvas>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <div class="brand-lockup">
+      <div class="brand-logo"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="Astro Changers"></div>
+      <div>
+        <div class="brand-title">ASTRO CHANGERS <span class="brand-separator">/</span> SPHEREx</div>
+        <div class="brand-subtitle">DETECTIVE LAB <span class="live-dot"></span> مختبر استكشاف وتحليل البيانات الفلكية</div>
+      </div>
+    </div>
+    <nav class="top-actions">
+      <span class="top-chip"><i class="fa-solid fa-database"></i> IRSA DATA</span>
+      <button class="ghost-btn" id="helpBtn"><i class="fa-regular fa-circle-question"></i><span>دليل الاستخدام</span></button>
+      <a class="ghost-btn" href="#detectiveExtras"><i class="fa-solid fa-user-secret"></i><span>أدوات المحقق</span></a>
+      <a class="ghost-btn" href="#advancedLab"><i class="fa-solid fa-flask"></i><span>المختبر المتقدم</span></a>
+      <button class="ghost-btn" id="soundToggle" type="button" aria-pressed="false"><i class="fa-solid fa-volume-xmark"></i><span>الصوت: مغلق</span></button>
+      <a class="ghost-btn" href="#discoveries"><i class="fa-solid fa-book-open"></i><span>سجل الاكتشافات</span></a>
+    </nav>
+  </header>
+
+  <main class="app-shell">
+    <section class="hero-row">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> REAL DATA · REAL ANALYSIS · CLEAR LIMITS</div>
+        <h1>اقرأ السماء <span class="gradient-text">عبر الزمن والطيف</span></h1>
+        <p class="hero-copy">ابحث في مشاهدات SPHEREx، شغّل الصور كتسلسل زمني، حاذِها باستخدام WCS، وافحص الفروق والأطياف من ملفات FITS الأصلية.</p>
+      </div>
+      <div class="hero-status">
+        <div class="status-orb"><i class="fa-solid fa-wave-square"></i></div>
+        <div><div class="status-label">DATA MODE</div><div class="status-value" id="dataMode">بيانات اختبار حقيقية</div><div class="status-caption" id="dataCaption">WISE 0855 · 6 epochs · D6</div></div>
+      </div>
+    </section>
+
+    <section class="panel target-search" id="targetSearch">
+      <form class="target-search-form" id="targetForm" autocomplete="off">
+        <div class="section-icon cyan"><i class="fa-solid fa-crosshairs"></i></div>
+        <label class="target-search-field">
+          <span>ابحث باسم الجسم أو بالإحداثيات — تتغير كل الصور والبيانات في الصفحة حسب الهدف</span>
+          <input id="targetQuery" list="targetSuggestions" dir="auto" placeholder="مثال: WISE 0855 · M31 · Barnard's Star · 133.7588 -7.2422 · 08 55 10.8 -07 14 42">
+          <datalist id="targetSuggestions"></datalist>
+        </label>
+        <button class="primary-btn" type="submit" id="targetGoBtn"><i class="fa-solid fa-location-arrow"></i> اذهب إلى الهدف</button>
+      </form>
+      <div class="target-chips" id="targetChips"></div>
+      <div class="target-status" id="targetStatus" hidden></div>
+    </section>
+
+    <section class="target-strip panel">
+      <div class="target-main">
+        <div class="target-icon"><i class="fa-solid fa-bullseye"></i></div>
+        <div>
+          <div class="target-kicker">CURRENT TEST TARGET</div>
+          <div class="target-name" id="targetName">WISE 0855−0714 <span class="target-pill">KNOWN OBJECT · TEST CASE</span></div>
+          <div class="target-coords" id="targetCoords">RA 133.7588° <span>·</span> Dec −7.2422°</div>
+        </div>
+      </div>
+      <div class="target-meta">
+        <div><span class="meta-label">المشاهدات</span><strong id="framesCount">6</strong></div>
+        <div><span class="meta-label">الكاشف</span><strong id="targetDetector">D6</strong></div>
+        <div><span class="meta-label">المدى الزمني</span><strong id="targetRange">May 2025 — May 2026</strong></div>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <aside class="sidebar-column">
+        <section class="panel side-panel" id="archiveSearch">
+          <div class="section-heading">
+            <div class="section-icon cyan"><i class="fa-solid fa-magnifying-glass"></i></div>
+            <div><h2>البحث في أرشيف IRSA</h2><p>الإحداثيات هنا تتزامن مع الهدف المحدد أعلى الصفحة</p></div>
+          </div>
+          <form id="searchForm" class="form-stack">
+            <p class="field-hint">لتغيير الهدف بالاسم استخدم شريط الهدف أعلى الصفحة، أو عدّل RA/Dec هنا ثم اضغط «ابحث عن المشاهدات».</p>
+            <div class="field-grid">
+              <label class="field"><span>RA — درجة</span><input type="number" id="searchRa" step="any" min="0" max="359.999999" value="133.7588" required></label>
+              <label class="field"><span>Dec — درجة</span><input type="number" id="searchDec" step="any" min="-90" max="90" value="-7.2422" required></label>
+            </div>
+            <div class="field-grid">
+              <label class="field"><span>نصف قطر البحث (arcsec)</span><input type="number" id="searchRadius" min="0.1" max="600" step="0.1" value="3"></label>
+              <label class="field"><span>حجم القصاصة (arcmin)</span><input type="number" id="cutoutSize" min="0.5" max="12" step="0.5" value="4"></label>
+            </div>
+            <label class="field"><span>مجموعة البيانات</span>
+              <select id="collection">
+                <option value="spherex_dr1" selected>SPHEREx DR1 — Wide</option>
+                <option value="spherex_dr1_deep">SPHEREx DR1 — Deep</option>
+                <option value="spherex_qr3">SPHEREx QR3 — Wide</option>
+                <option value="spherex_qr3_deep">SPHEREx QR3 — Deep</option>
+              </select>
+            </label>
+            <button class="primary-btn" type="submit" id="searchBtn"><i class="fa-solid fa-satellite-dish"></i> ابحث عن المشاهدات</button>
+            <p class="field-hint">يتطلب البحث اتصالًا بالإنترنت على الكمبيوتر الذي يشغّل Flask.</p>
+          </form>
+          <div class="results-block" id="searchResultsBlock" hidden>
+            <div class="results-title"><span>نتائج الأرشيف</span><span id="resultsCount" class="count-pill">0</span></div>
+            <button class="outline-btn full" type="button" id="downloadAllBtn" hidden><i class="fa-solid fa-layer-group"></i> أضف المشاهدات إلى التسلسل الزمني (حتى 12)</button>
+            <div id="searchResults" class="search-results"></div>
+          </div>
+        </section>
+
+        <section class="panel side-panel">
+          <div class="section-heading">
+            <div class="section-icon violet"><i class="fa-solid fa-cubes"></i></div>
+            <div><h2>مكعب الطيف الحقيقي</h2><p>تحميل مكعب DR1 أو فتح ملف FITS محلي</p></div>
+          </div>
+          <div class="cube-explainer"><strong>102 قناة فعلية</strong><br>مكعب SPHEREx يجمع 102 قناة طيفية في صورة ثلاثية الأبعاد. لا نرسم طيفًا افتراضيًا من نقاط مولّدة.</div>
+          <form id="cubeUploadForm" class="form-stack">
+            <label class="field"><span>ملف All-Sky Cube بصيغة FITS</span><input id="cubeFile" type="file" accept=".fits,.fit,.fts" required></label>
+            <button type="submit" class="secondary-btn" id="uploadCubeBtn"><i class="fa-solid fa-file-arrow-up"></i> تحميل المكعب واستخراج الطيف</button>
+          </form>
+          <div class="divider-label"><span>أو</span></div>
+          <button class="outline-btn full" id="searchCubesBtn"><i class="fa-solid fa-cloud-arrow-down"></i> ابحث عن مكعب في IRSA</button>
+          <div id="cubeResults" class="search-results compact-results"></div>
+          <div id="cubeLoadedState" class="cube-loaded" hidden><i class="fa-solid fa-circle-check"></i><span>تم تحميل مكعب طيفي: <b id="cubeFilename">—</b></span></div>
+          <p class="field-hint">تنبيه: ملف المكعب الكامل قد يكون كبيرًا (قد يتجاوز 100 MB). جرّب ملفًا واحدًا فقط.</p>
+        </section>
+
+        <section class="panel side-panel mini-checklist">
+          <div class="section-heading">
+            <div class="section-icon amber"><i class="fa-solid fa-list-check"></i></div>
+            <div><h2>فحوصات المحقق</h2><p>ما الذي يجب التأكد منه قبل تفسير أي فرق؟</p></div>
+          </div>
+          <div class="check-row"><span class="check-dot"></span><div><b>WCS alignment</b><small>محاذاة نفس إحداثيات السماء</small></div></div>
+          <div class="check-row"><span class="check-dot"></span><div><b>Spectral compatibility</b><small>توافق الطول الموجي وCWAVE/CBAND</small></div></div>
+          <div class="check-row"><span class="check-dot"></span><div><b>PSF + FLAGS</b><small>مطابقة الاستجابة وفحص أقنعة الجودة</small></div></div>
+          <div class="check-row"><span class="check-dot"></span><div><b>Independent validation</b><small>مراجع فلكية مستقلة وعدم إعلان اكتشاف تلقائي</small></div></div>
+        </section>
+      </aside>
+
+      <div class="main-column">
+        <section class="panel viewer-panel" id="timeline">
+          <div class="panel-topline">
+            <div class="section-heading no-margin">
+              <div class="section-icon cyan"><i class="fa-solid fa-film"></i></div>
+              <div><h2>عارض السماء الزمني</h2><p>كل إطار يمثل مشاهدة SPHEREx حقيقية مختلفة التاريخ</p></div>
+            </div>
+            <div class="viewer-tools">
+              <button class="icon-btn" id="zoomOutBtn" title="تصغير"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+              <button class="icon-btn" id="zoomInBtn" title="تكبير"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+              <button class="icon-btn" id="resetZoomBtn" title="إعادة الضبط"><i class="fa-solid fa-arrows-to-circle"></i></button>
+              <button class="icon-btn" id="fullscreenBtn" title="ملء الشاشة"><i class="fa-solid fa-expand"></i></button>
+            </div>
+          </div>
+          <div class="viewer-stage" id="viewerStage">
+            <div class="viewer-corner top-right">SPHEREx · <span id="frameDetector">D6</span></div>
+            <div class="viewer-corner top-left" dir="ltr"><span id="frameDate">2025-05-05</span> · <span id="frameCounter">01 / 06</span></div>
+            <img id="mainFrameImage" src="" alt="SPHEREx FITS preview" draggable="false">
+            <div class="expected-marker" id="expectedMarker" hidden><span></span><label id="markerLabel">الموضع المتوقع<br><small>ليس كشفًا مؤكدًا</small></label></div>
+            <div class="viewer-empty" id="viewerEmpty"><i class="fa-solid fa-meteor"></i><b>جارٍ تجهيز المشاهدات</b><span>سيظهر هنا الإطار الزمني المحدد</span></div>
+            <div class="viewer-crosshair" id="viewerCrosshair"></div>
+            <div class="viewer-watermark">ASTRO CHANGERS</div>
+          </div>
+          <div class="frame-info-row">
+            <div><span class="meta-label">Observation ID</span><strong id="frameObsId">—</strong></div>
+            <div><span class="meta-label">نطاق تقريبي</span><strong id="frameWave">—</strong></div>
+            <div><span class="meta-label">حالة الهدف</span><strong id="frameTargetStatus" class="soft-value">موضع تنبؤي</strong></div>
+          </div>
+          <div class="player-controls">
+            <div class="player-buttons">
+              <button class="player-btn" id="prevFrameBtn" title="الإطار السابق"><i class="fa-solid fa-backward-step"></i></button>
+              <button class="play-btn" id="playBtn" title="تشغيل"><i class="fa-solid fa-play"></i></button>
+              <button class="player-btn" id="nextFrameBtn" title="الإطار التالي"><i class="fa-solid fa-forward-step"></i></button>
+            </div>
+            <div class="scrubber-area">
+              <div class="scrubber-labels"><span id="startDateLabel">—</span><b id="playbackStatus">متوقف</b><span id="endDateLabel">—</span></div>
+              <input type="range" id="timelineSlider" min="0" max="5" step="1" value="0" class="timeline-range">
+            </div>
+            <label class="speed-control"><span>السرعة</span><select id="playSpeed"><option value="1600">0.6×</option><option value="1000" selected>1×</option><option value="550">1.8×</option><option value="300">3×</option></select></label>
+          </div>
+          <div class="view-adjustments">
+            <label><span>سطوع الصورة</span><input type="range" id="brightnessSlider" min="70" max="160" value="100"></label>
+            <label><span>التباين</span><input type="range" id="contrastSlider" min="70" max="180" value="100"></label>
+            <button class="tiny-toggle" id="markerToggle"><i class="fa-solid fa-location-crosshairs"></i> إظهار الموضع المتوقع</button>
+          </div>
+          <div class="frame-filter" id="frameFilterBar" hidden><button class="tiny-toggle" id="toggleDemoBtn" type="button"></button><button class="tiny-toggle danger" id="clearDownloadsBtn" type="button"><i class="fa-solid fa-trash"></i> حذف المشاهدات المنزّلة</button></div>
+          <div class="timeline-thumbnails" id="timelineThumbnails"></div>
+          <div class="viewer-note"><i class="fa-solid fa-circle-info"></i><span>صور العرض PNG تستخدم تمديدًا بصريًا لكل صورة على حدة؛ لا تقارن السطوع الكمي من PNG. استخدم ملفات FITS الأصلية للتحليل.</span></div>
+        </section>
+
+        <section class="panel compare-panel" id="compare">
+          <div class="section-heading">
+            <div class="section-icon amber"><i class="fa-solid fa-sliders"></i></div>
+            <div><h2>ستارة المقارنة + طرح الصور</h2><p>قارن إطارين، ثم اطلب محاذاة WCS قبل فحص البقايا</p></div>
+          </div>
+          <div class="compare-selectors">
+            <label class="field"><span>الصورة A — الأساس</span><select id="compareA"></select></label>
+            <label class="field"><span>الصورة B — المقارنة</span><select id="compareB"></select></label>
+            <label class="zodi-toggle"><input type="checkbox" id="subtractZodi" checked><span>استخدم IMAGE − ZODI للعرض</span></label>
+          </div>
+          <div class="compare-actions">
+            <button class="secondary-btn" id="alignBtn"><i class="fa-solid fa-crosshairs"></i> محاذاة WCS</button>
+            <button class="primary-btn warm" id="differenceBtn"><i class="fa-solid fa-circle-half-stroke"></i> إنشاء صورة الفرق</button>
+          </div>
+          <div class="curtain-wrap">
+            <div class="curtain-stage" id="curtainStage">
+              <img id="curtainA" src="" alt="الصورة A">
+              <div class="curtain-reveal" id="curtainReveal"><img id="curtainB" src="" alt="الصورة B"></div>
+              <div class="curtain-divider" id="curtainDivider"><span><i class="fa-solid fa-left-right"></i></span></div>
+              <span class="curtain-label left">B · المقارنة</span><span class="curtain-label right">A · الأساس</span>
+            </div>
+            <div class="curtain-control"><span>كشف الصورة B</span><input type="range" id="curtainSlider" min="0" max="100" value="50"><b id="curtainValue">50%</b></div>
+          </div>
+          <div class="compare-note" id="compareNote"><i class="fa-solid fa-circle-info"></i> المقارنة الأولية بصور العرض غير المحاذاة بصريًا. اضغط «محاذاة WCS» للحصول على تراكب مكاني أدق.</div>
+          <div class="difference-result" id="differenceResult" hidden>
+            <div class="difference-head"><div><b>خريطة البقايا A − B</b><small>الأزرق: قيمة سالبة · البرتقالي: قيمة موجبة</small></div><span class="warning-pill">VISUAL ONLY</span></div>
+            <img id="differenceImage" alt="خريطة فرق الصور">
+            <div class="difference-stats" id="differenceStats"></div>
+            <ul id="differenceWarnings" class="warning-list"></ul>
+          </div>
+        </section>
+
+        <section class="panel spectrum-panel" id="spectrum">
+          <div class="section-heading">
+            <div class="section-icon violet"><i class="fa-solid fa-wave-square"></i></div>
+            <div><h2>مستكشف القنوات الطيفية الـ102</h2><p>قيمة كل قناة مستخرجة من All-Sky Cube FITS عند إحداثية الهدف</p></div>
+            <span class="channel-badge" id="cubeStatus">لم يتم تحميل مكعب</span>
+          </div>
+          <div class="spectrum-layout">
+            <div class="spectrum-chart-box">
+              <div class="chart-top"><span>Flux density <b>(MJy/sr)</b></span><span id="spectrumCoordLabel">RA / Dec: —</span></div>
+              <canvas id="spectrumChart" height="180"></canvas>
+              <div class="spectrum-empty" id="spectrumEmpty"><i class="fa-solid fa-chart-line"></i><b>لا توجد بيانات طيفية بعد</b><span>حمّل مكعبًا حقيقيًا من SPHEREx لتفعيل القنوات</span></div>
+            </div>
+            <div class="channel-viewer">
+              <div class="channel-image-stage" id="channelStage"><img id="channelImage" alt="صورة القناة الطيفية"><span class="channel-marker" id="channelMarker" hidden></span><div id="channelImageEmpty"><i class="fa-solid fa-layer-group"></i><span>اختر مكعبًا أولًا</span></div></div>
+              <div class="channel-readout"><span>CHANNEL <b id="channelNumber">—</b></span><span>λ <b id="channelWavelength">—</b></span></div>
+              <div class="channel-controls">
+                <button class="player-btn small" id="prevChannelBtn" disabled><i class="fa-solid fa-backward-step"></i></button>
+                <button class="play-btn small violet-play" id="playChannelsBtn" disabled><i class="fa-solid fa-play"></i></button>
+                <button class="player-btn small" id="nextChannelBtn" disabled><i class="fa-solid fa-forward-step"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="channel-scrub"><div class="channel-scale"><span>0.75 µm تقريبًا</span><b id="channelReadout">القناة غير محددة</b><span>5.00 µm تقريبًا</span></div><input type="range" id="channelSlider" min="1" max="102" value="1" disabled></div>
+          <div class="spectrum-legend"><span><i class="legend-dot cyan-dot"></i> قياسات متاحة</span><span><i class="legend-dot muted-dot"></i> قناة فارغة أو بلا بيانات</span><span><i class="legend-dot amber-dot"></i> القنوات 51 و52 موثّق أنها بلا بيانات في مكعب DR1</span></div>
+          <div class="viewer-note"><i class="fa-solid fa-circle-info"></i><span id="spectrumNote">لن نعرض منحنيات طيفية مُولّدة. يجب تحميل مكعب 102 قناة يحوي جدول SPECTRAL_CHANNELS.</span></div>
+        </section>
+
+        <section class="panel science-panel" id="science">
+          <div class="section-heading">
+            <div class="section-icon green"><i class="fa-solid fa-microscope"></i></div>
+            <div><h2>لوحة التحليل العلمي</h2><p>نتيجة فحص WISE 0855 الموجودة في ملفات الفريق</p></div>
+            <span class="warning-pill">EXPLORATORY</span>
+          </div>
+          <div class="science-na" id="scienceNA" hidden><i class="fa-solid fa-circle-info"></i><div><b>تحليل الحركة غير متاح لهذا الهدف</b><p>لوحة التحليل الفلكي مبنية على بيانات الاختبار الست الخاصة بـ WISE 0855. للهدف الحالي استخدم عارض الصور والمقارنة والطيف وأدوات المختبر المتقدم، ثم سجّل ملاحظتك.</p></div></div>
+          <div id="scienceBody">
+          <div class="science-metrics">
+            <div class="metric-card"><span>الإزاحة المقاسة</span><strong id="observedShift">8.56″</strong><small>بعد تسجيل الصور نسبيًا</small></div>
+            <div class="metric-card"><span>الإزاحة المتوقعة التقريبية</span><strong id="predictedShift">8.22″</strong><small>من الحركة + اختلاف المنظر الأرضي التقريبي</small></div>
+            <div class="metric-card"><span>الباقي شمالًا</span><strong id="northResidual" class="amber-text">+2.99″</strong><small>الاختلاف الأوضح الذي يحتاج فحصًا</small></div>
+          </div>
+          <div class="motion-chart-wrap"><canvas id="motionChart" height="135"></canvas></div>
+          <div class="science-caveat" id="scienceCaveat"><i class="fa-solid fa-triangle-exclamation"></i><div><b>لا يوجد اكتشاف مؤكد</b><p>القياسات الأولية بدأت قرب المسار المتوقع، ومراجع الحقل لم تُعرّف بعد عبر Gaia، ولم يُضمّن موقع المركبة الفعلي في حساب اختلاف المنظر، كما تختلف الأطوال الموجية وقد يؤثر تداخل المصادر.</p></div></div>
+          <details class="technical-details"><summary>ما المطلوب لرفع الثقة العلمية؟</summary><ul><li>تعريف النجوم المرجعية ومطابقتها مع Gaia أو فهرس مناسب.</li><li>إدخال موقع SPHEREx الفعلي لحساب اختلاف المنظر الزاوي.</li><li>استخدام CWAVE وCBAND لمقارنة أطوال موجية متوافقة.</li><li>مطابقة PSF/ePSF وتفسير FLAGS قبل قياس الفروق الضوئية.</li><li>إعادة البحث عن المصدر دون تهيئة مركز القياس قرب الموضع المتوقع.</li></ul></details>
+          </div>
+        </section>
+
+        <section class="advanced-section" id="detectiveExtras">
+          <div class="advanced-title-row">
+            <div><div class="eyebrow"><span class="eyebrow-line"></span> DETECTIVE TOOLS</div><h2>أدوات المحقق الكوني</h2><p>ارصد التغير، تتبّع الحركة، قيّم المرشح، ثم اجمع الأدلة في ملف واحد.</p></div>
+            <span class="warning-pill">EVIDENCE · NOT CONFIRMATION</span>
+          </div>
+          <div class="advanced-grid">
+            <section class="panel advanced-card sky-card" id="cosmicBlink">
+              <div class="section-heading"><div class="section-icon cyan"><i class="fa-solid fa-eye"></i></div><div><h2>Cosmic Blink</h2><p>تبديل سريع بين مشاهدتين بعد تثبيت النجوم — أي جرم يتحرك سيقفز</p></div></div>
+              <div class="inline-fields"><label class="field"><span>المشاهدة A</span><select id="blinkA"></select></label><label class="field"><span>المشاهدة B</span><select id="blinkB"></select></label></div>
+              <div class="blink-controls"><button class="primary-btn" id="blinkToggle" type="button"><i class="fa-solid fa-play"></i> ابدأ الوميض</button><label class="blink-rate"><span>السرعة <b id="blinkRateLabel">4</b> Hz</span><input type="range" id="blinkRate" min="1" max="10" value="4"></label><button class="outline-btn" id="blinkClear" type="button"><i class="fa-solid fa-eraser"></i> مسح العلامات</button></div>
+              <div class="blink-stage" id="blinkStage"><img id="blinkImgA" alt="A"><img id="blinkImgB" alt="B"><span class="blink-tag" id="blinkTag">A</span><div class="blink-empty" id="blinkEmpty">اضغط «ابدأ الوميض». ثم اضغط على الصورة لتعليم أي مرشح متحرك.</div></div>
+              <div class="analysis-summary" id="blinkStatus">لم يبدأ الوميض بعد.</div>
+              <div id="blinkMarks" class="blink-marks"></div>
+            </section>
+            <section class="panel advanced-card" id="orbitTrace">
+              <div class="section-heading"><div class="section-icon amber"><i class="fa-solid fa-route"></i></div><div><h2>Orbit Trace</h2><p>مسار الموضع المقاس مقابل المتوقع (ثانية قوسية)</p></div></div>
+              <div class="compare-chart-wrap orbit-wrap"><canvas id="orbitCanvas"></canvas></div>
+              <p class="field-hint">الخط الأزرق: المواضع المقاسة بعد المحاذاة. الخط الذهبي المتقطع: الموضع المتوقع من الحركة الذاتية. مسار اختباري لجرم معروف.</p>
+            </section>
+            <section class="panel advanced-card" id="discoveryScore">
+              <div class="section-heading"><div class="section-icon green"><i class="fa-solid fa-gauge-high"></i></div><div><h2>Discovery Score</h2><p>تقييم المرشح مع أسباب كل درجة</p></div></div>
+              <div class="score-head"><div class="score-ring" id="scoreRing" style="--p:0"><b id="scoreValue">—</b></div><div><div class="score-grade" id="scoreGrade">بانتظار الأدلة</div><small id="scoreHint">اضغط «احسب» بعد تشغيل الأدوات.</small></div></div>
+              <div id="scoreReasons" class="score-reasons"></div>
+              <button class="secondary-btn full" id="scoreRefresh" type="button"><i class="fa-solid fa-rotate"></i> احسب الدرجة</button>
+              <p class="field-hint">درجة إرشادية لترتيب المراجعة وليست دلالة إحصائية أو إثباتًا.</p>
+            </section>
+            <section class="panel advanced-card sky-card" id="caseFileCard">
+              <div class="section-heading"><div class="section-icon violet"><i class="fa-solid fa-folder-open"></i></div><div><h2>Detective Case File</h2><p>ملف أدلة واحد: الصور، القياسات، المسار، الدرجة، والتفسيرات البديلة</p></div></div>
+              <div class="report-actions"><button class="primary-btn" id="openCaseFile" type="button"><i class="fa-solid fa-file-lines"></i> افتح ملف الأدلة</button></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="advanced-section" id="advancedLab">
+          <div class="advanced-title-row">
+            <div><div class="eyebrow"><span class="eyebrow-line"></span> RESEARCH TOOLS · v0.5</div><h2>المختبر البحثي المتقدم</h2><p>أدوات إضافية تعمل على ملفات FITS الحقيقية وتحوّل المشاهدات إلى قياسات قابلة للفحص.</p></div>
+            <span class="warning-pill">PRELIMINARY SCIENCE</span>
+          </div>
+          <div class="advanced-grid">
+            <section class="panel advanced-card sky-card" id="skyExplorer">
+              <div class="section-heading"><div class="section-icon cyan"><i class="fa-solid fa-globe"></i></div><div><h2>Sky Explorer</h2><p>خريطة سماوية تفاعلية لتحديد الاتجاه والإحداثيات</p></div></div>
+              <div class="sky-toolbar"><button class="outline-btn" id="syncSkyBtn"><i class="fa-solid fa-crosshairs"></i> اذهب إلى إحداثيات الهدف</button><span id="skyCoordsLabel">RA 133.7588° · Dec −7.2422°</span></div>
+              <div id="aladinLite" class="aladin-map"><div class="sky-loading"><i class="fa-solid fa-spinner fa-spin"></i> تحميل خريطة السماء</div></div>
+              <p class="field-hint">الخريطة مرجع سماوي خارجي وليست خريطة تغطية SPHEREx. استخدم البحث في الأرشيف للتحقق من المشاهدات الفعلية.</p>
+            </section>
+
+            <section class="panel advanced-card" id="sourceDetection">
+              <div class="section-heading"><div class="section-icon green"><i class="fa-solid fa-crosshairs"></i></div><div><h2>Source Detection</h2><p>اكتشاف قمم المصادر في صورة IMAGE من FITS</p></div></div>
+              <div class="inline-fields"><label class="field"><span>المشاهدة</span><select id="detectFrame"></select></label><label class="field"><span>عتبة الكشف (σ)</span><select id="detectThreshold"><option value="3">3σ</option><option value="4">4σ</option><option value="5" selected>5σ</option><option value="7">7σ</option><option value="10">10σ</option></select></label></div>
+              <button class="primary-btn full" id="detectSourcesBtn"><i class="fa-solid fa-magnifying-glass-chart"></i> اكتشاف المصادر</button>
+              <div class="analysis-summary" id="detectionSummary">لم يتم تشغيل الكشف بعد.</div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>#</th><th>RA</th><th>Dec</th><th>Peak S/N</th><th>اختيار</th></tr></thead><tbody id="sourceResults"><tr><td colspan="5" class="table-empty">ستظهر المصادر المكتشفة هنا.</td></tr></tbody></table></div>
+              <div class="field-hint" id="detectionCaveat">كشف أولي بالعتبة الإحصائية؛ لا يمثل كتالوجًا معتمدًا.</div>
+            </section>
+
+            <section class="panel advanced-card" id="photometryLab">
+              <div class="section-heading"><div class="section-icon amber"><i class="fa-solid fa-bullseye"></i></div><div><h2>Photometry Lab</h2><p>قياس فتحة حول إحداثيات سماوية محددة</p></div></div>
+              <div class="inline-fields"><label class="field"><span>المشاهدة</span><select id="photometryFrame"></select></label><label class="field"><span>نصف قطر الفتحة (pixel)</span><input type="number" id="apertureRadius" value="3" min="1" max="20" step="0.5"></label></div>
+              <div class="inline-fields"><label class="field"><span>RA (درجة)</span><input type="number" id="photometryRa" step="any" value="133.7588"></label><label class="field"><span>Dec (درجة)</span><input type="number" id="photometryDec" step="any" value="-7.2422"></label></div>
+              <button class="secondary-btn full" id="runPhotometryBtn"><i class="fa-solid fa-calculator"></i> قياس المصدر</button>
+              <div class="measurement-grid" id="photometryResult"><div><span>Flux sum</span><b>—</b></div><div><span>S/N</span><b>—</b></div><div><span>Background</span><b>—</b></div><div><span>Position</span><b>—</b></div></div>
+              <button class="outline-btn full" id="saveMeasurementToProject" disabled><i class="fa-solid fa-floppy-disk"></i> حفظ القياس في المشروع النشط</button><p class="field-hint" id="photometryCaveat">القياس مبدئي ولا يتضمن تصحيح PSF أو aperture correction.</p>
+            </section>
+
+            <section class="panel advanced-card" id="timeDomainLab">
+              <div class="section-heading"><div class="section-icon amber"><i class="fa-solid fa-chart-line"></i></div><div><h2>Time-Domain / Light Curve</h2><p>قياس الإحداثية نفسها عبر جميع المشاهدات المتاحة</p></div></div>
+              <div class="inline-fields"><label class="field"><span>RA (درجة)</span><input id="lightcurveRa" type="number" step="any" value="133.7588"></label><label class="field"><span>Dec (درجة)</span><input id="lightcurveDec" type="number" step="any" value="-7.2422"></label></div>
+              <label class="field"><span>نصف قطر الفتحة (pixel)</span><input id="lightcurveRadius" type="number" value="3" min="1" max="20" step="0.5"></label>
+              <button class="secondary-btn full" id="runLightcurveBtn"><i class="fa-solid fa-chart-line"></i> تحليل جميع الحقب</button>
+              <div class="compare-chart-wrap"><canvas id="lightcurveChart" height="150"></canvas><div id="lightcurveEmpty">سيظهر المنحنى بعد تنفيذ القياس.</div></div>
+              <div class="analysis-summary" id="lightcurveSummary">لا توجد قياسات زمنية بعد.</div>
+              <p class="field-hint" id="lightcurveCaveat">يقيس موضعًا سماويًا ثابتًا؛ لا يتتبع الأجسام المتحركة تلقائيًا.</p>
+            </section>
+
+            <section class="panel advanced-card" id="catalogExplorer">
+              <div class="section-heading"><div class="section-icon violet"><i class="fa-solid fa-database"></i></div><div><h2>Gaia DR3 Crossmatch</h2><p>البحث عن مصادر مرجعية قريبة من الإحداثيات</p></div></div>
+              <div class="inline-fields"><label class="field"><span>نصف قطر المطابقة (arcsec)</span><input id="gaiaRadius" type="number" min="0.5" max="120" step="0.5" value="5"></label><div class="field"><span>الإحداثيات</span><button class="outline-btn full" id="copyCoordsToGaia"><i class="fa-solid fa-arrow-down"></i> استخدام إحداثيات الهدف</button></div></div>
+              <button class="secondary-btn full" id="gaiaSearchBtn"><i class="fa-solid fa-satellite-dish"></i> البحث في Gaia DR3</button>
+              <div class="analysis-summary" id="gaiaSummary">يتطلب اتصال إنترنت من جهاز تشغيل Flask.</div>
+              <div class="table-wrap"><table class="data-table"><thead><tr><th>Source ID</th><th>الفصل (″)</th><th>G mag</th><th>PMRA</th></tr></thead><tbody id="gaiaResults"><tr><td colspan="4" class="table-empty">لا توجد مطابقات بعد.</td></tr></tbody></table></div>
+              <p class="field-hint">التطابق القريب لا يثبت الهوية؛ يجب مراعاة حقبة Gaia والحركة الذاتية وأخطاء الموضع.</p>
+            </section>
+
+            <section class="panel advanced-card" id="spectrumCompareLab">
+              <div class="section-heading"><div class="section-icon violet"><i class="fa-solid fa-chart-area"></i></div><div><h2>Spectrum Comparator</h2><p>مقارنة طيف نقطتين من المكعب المحمّل نفسه</p></div></div>
+              <div class="inline-fields"><label class="field"><span>RA A</span><input id="spectrumRaA" type="number" step="any" value="133.7588"></label><label class="field"><span>Dec A</span><input id="spectrumDecA" type="number" step="any" value="-7.2422"></label></div>
+              <div class="inline-fields"><label class="field"><span>RA B</span><input id="spectrumRaB" type="number" step="any" value="133.7600"></label><label class="field"><span>Dec B</span><input id="spectrumDecB" type="number" step="any" value="-7.2400"></label></div>
+              <button class="secondary-btn full" id="compareSpectraBtn"><i class="fa-solid fa-code-compare"></i> استخراج ومقارنة الطيفين</button>
+              <div class="compare-chart-wrap"><canvas id="spectrumCompareChart" height="160"></canvas><div id="spectrumCompareEmpty">حمّل مكعب 102 قناة أولًا.</div></div>
+              <p class="field-hint" id="spectrumCompareNote">القيم من البكسل الأقرب لكل إحداثية، وليست أطيافًا متكاملة لمصادر.</p>
+            </section>
+
+            <section class="panel advanced-card" id="projectWorkspace">
+              <div class="section-heading"><div class="section-icon green"><i class="fa-solid fa-folder-open"></i></div><div><h2>Research Workspace</h2><p>حفظ مشاريع الفريق وسجل التحليلات على الخادم</p></div></div>
+              <form id="projectForm" class="form-stack"><label class="field"><span>اسم المشروع</span><input id="projectTitle" maxlength="120" placeholder="مثال: WISE 0855 — Multi-Epoch Study" required></label><label class="field"><span>وصف مختصر</span><textarea id="projectDescription" rows="2" placeholder="هدف المشروع والمنهجية..."></textarea></label><button class="primary-btn full" type="submit"><i class="fa-solid fa-folder-plus"></i> إنشاء مشروع</button></form>
+              <div id="projectsList" class="projects-list"><div class="table-empty">جارٍ تحميل المشاريع...</div></div>
+              <div class="report-actions"><button class="outline-btn" id="exportJsonReport"><i class="fa-solid fa-file-code"></i> تصدير JSON</button><button class="outline-btn" id="exportHtmlReport"><i class="fa-solid fa-file-pdf"></i> تقرير HTML للطباعة / PDF</button></div>
+              <p class="field-hint">هذه مساحة عمل محلية على الخادم وليست نظام حسابات أو مشاركة متعددة المستخدمين بعد.</p>
+            </section>
+          </div>
+        </section>
+
+        <section class="panel discoveries-panel" id="discoveries">
+          <div class="section-heading">
+            <div class="section-icon green"><i class="fa-solid fa-book-open"></i></div>
+            <div><h2>سجل ملاحظات الفريق</h2><p>سجّل مرشحًا للمراجعة مع دليل قابل للتتبع — وليس اكتشافًا مؤكدًا</p></div>
+          </div>
+          <form id="discoveryForm" class="discovery-form">
+            <label class="field"><span>معرّف الجرم / المشاهدة</span><input id="discoveryObjectId" placeholder="مثال: WISE 0855 أو Observation ID" required></label>
+            <label class="field"><span>التصنيف المبدئي</span><select id="discoveryClass"><option>تغير موضعي محتمل</option><option>تغير سطوع محتمل</option><option>تغير طيفي محتمل</option><option>مصدر ثابت للمقارنة</option><option>غير مصنف</option></select></label>
+            <label class="field"><span>الملاحظة والدليل</span><textarea id="discoveryNotes" rows="2" placeholder="اكتب المشاهدات المقارنة، الفلاتر، وأسباب الشك... "></textarea></label>
+            <button class="primary-btn" type="submit"><i class="fa-solid fa-bookmark"></i> حفظ في سجل الفريق</button>
+          </form>
+          <div class="discovery-list" id="discoveryList"><div class="empty-log">لا توجد ملاحظات مسجلة بعد.</div></div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="app-footer"><div><b>ASTRO CHANGERS</b><span>SPHEREx Detective Lab · Prototype v0.6.2</span></div><p>واجهة بحث وتحليل تجريبية، وليست أداة اكتشاف معتمدة من NASA أو IRSA.</p><a href="https://irsa.ipac.caltech.edu/applications/spherex/" target="_blank" rel="noopener">SPHEREx Data Explorer <i class="fa-solid fa-arrow-up-right-from-square"></i></a></footer>
+  </main>
+
+  <div class="case-modal" id="caseModal" hidden><div class="case-card"><div class="case-toolbar"><b>ملف الأدلة</b><div><button class="outline-btn" id="caseSaveProject" type="button"><i class="fa-solid fa-floppy-disk"></i> حفظ في المشروع</button><button class="outline-btn" id="caseDownload" type="button"><i class="fa-solid fa-download"></i> HTML</button><button class="primary-btn" id="casePrint" type="button"><i class="fa-solid fa-print"></i> طباعة / PDF</button><button class="modal-close" id="caseClose" type="button" style="position:static"><i class="fa-solid fa-xmark"></i></button></div></div><div id="caseBody" class="case-body"></div></div></div>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <div class="help-modal" id="helpModal" hidden>
+    <div class="help-card">
+      <button class="modal-close" id="closeHelpBtn"><i class="fa-solid fa-xmark"></i></button>
+      <div class="eyebrow">QUICK GUIDE</div><h2>طريقة استخدام المختبر</h2>
+      <ol><li><b>ابدأ من بيانات الاختبار:</b> شغّل الصور الست عبر زر التشغيل وشاهد تغيّر المشاهدات زمنيًا.</li><li><b>اختر هدفك:</b> اكتب اسم الجسم (مثل M31) أو إحداثياته في شريط الهدف، أو اضغط أحد الأسماء المقترحة؛ تتغير الصور والعلامات والمقارنة والطيف لتناسب الهدف، ثم ابحث في IRSA ونزّل المشاهدات.</li><li><b>قارن صورتين:</b> اختر إطارين واضغط محاذاة WCS. ستارة المقارنة تساعدك على رؤية الفروق المكانية.</li><li><b>اطرح الصور بحذر:</b> خريطة الفرق هنا للعرض فقط حتى نضيف معايرة CWAVE/CBAND ومطابقة PSF وأقنعة FLAGS.</li><li><b>استكشف 102 قناة:</b> ارفع All-Sky Cube FITS أو ابحث عنه في DR1. سيُستخرج الطيف من البكسل الأقرب للإحداثيات.</li><li><b>أدوات المحقق:</b> Cosmic Blink لكشف الحركة، Orbit Trace للمسار، Discovery Score للتقييم، وملف الأدلة للتصدير. المختبر المتقدم يضيف الكشف والقياس الضوئي وGaia ومساحة عمل الفريق.</li><li><b>سجّل ملاحظتك:</b> دوّن المرشح والأدلة والحدود، ولا تصف النتيجة بأنها اكتشاف مؤكد.</li></ol>
+      <div class="help-note">ملفات PNG مخصصة للعرض. القياس العلمي يجب أن يعتمد على بيانات FITS الأصلية ووحداتها وبيانات المعايرة.</div>
+      <button class="primary-btn full" id="startUsingBtn">فهمت، ابدأ الاستكشاف</button>
+    </div>
+  </div>
+  <script src="https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js"></script>
+  <script src="{{ url_for('static', filename='js/detective_tools.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/advanced_lab.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/detective_extras.js') }}"></script>
+</body>
+</html>

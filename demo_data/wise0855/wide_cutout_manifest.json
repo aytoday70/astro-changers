@@ -1,0 +1,117 @@
+{
+  "requested_size_arcmin": 12.0,
+  "fallback_sizes_arcmin": [
+    12.0,
+    10.0,
+    8.0,
+    6.0
+  ],
+  "allow_full_fallback": false,
+  "complete": true,
+  "requested_observations": 6,
+  "successful_observations": 6,
+  "summary": [
+    {
+      "obs_id": "2025W19_1B_0138_1",
+      "status": "downloaded",
+      "requested_arcmin": 12.0,
+      "actual_arcmin": 12.0,
+      "fits": "2025W19_1B_0138_1_D6_12arcmin.fits",
+      "new_shape_height_width": [
+        117,
+        117
+      ],
+      "target_native_pixel_xy": [
+        58.20587192777736,
+        58.19391673199374
+      ],
+      "target_inside_image": true,
+      "FINAST": 0
+    },
+    {
+      "obs_id": "2025W46_1A_0238_2",
+      "status": "downloaded",
+      "requested_arcmin": 12.0,
+      "actual_arcmin": 12.0,
+      "fits": "2025W46_1A_0238_2_D6_12arcmin.fits",
+      "new_shape_height_width": [
+        117,
+        117
+      ],
+      "target_native_pixel_xy": [
+        57.79441932992671,
+        58.36129112845758
+      ],
+      "target_inside_image": true,
+      "FINAST": 0
+    },
+    {
+      "obs_id": "2025W50_2A_0254_1",
+      "status": "downloaded",
+      "requested_arcmin": 12.0,
+      "actual_arcmin": 12.0,
+      "fits": "2025W50_2A_0254_1_D6_12arcmin.fits",
+      "new_shape_height_width": [
+        117,
+        117
+      ],
+      "target_native_pixel_xy": [
+        58.35722535674531,
+        57.6986799164264
+      ],
+      "target_inside_image": true,
+      "FINAST": 0
+    },
+    {
+      "obs_id": "2026W17_1B_0227_4",
+      "status": "downloaded",
+      "requested_arcmin": 12.0,
+      "actual_arcmin": 12.0,
+      "fits": "2026W17_1B_0227_4_D6_12arcmin.fits",
+      "new_shape_height_width": [
+        117,
+        117
+      ],
+      "target_native_pixel_xy": [
+        57.22566611137463,
+        58.16982019987738
+      ],
+      "target_inside_image": true,
+      "FINAST": 0
+    },
+    {
+      "obs_id": "2026W18_2A_0065_1",
+      "status": "downloaded",
+      "requested_arcmin": 12.0,
+      "actual_arcmin": 10.0,
+      "fits": "2026W18_2A_0065_1_D6_10arcmin.fits",
+      "new_shape_height_width": [
+        97,
+        97
+      ],
+      "target_native_pixel_xy": [
+        47.28245020795654,
+        48.24838581699142
+      ],
+      "target_inside_image": true,
+      "FINAST": 0
+    },
+    {
+      "obs_id": "2026W19_2A_0568_1",
+      "status": "downloaded",
+      "requested_arcmin": 12.0,
+      "actual_arcmin": 12.0,
+      "fits": "2026W19_2A_0568_1_D6_12arcmin.fits",
+      "new_shape_height_width": [
+        117,
+        117
+      ],
+      "target_native_pixel_xy": [
+        57.081845659941806,
+        58.187759483496734
+      ],
+      "target_inside_image": true,
+      "FINAST": 0
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+Flask>=3.0,<4
+numpy>=1.26
+requests>=2.30
+Pillow>=10.0
+astropy>=6.1
+astroquery>=0.4.9
+reproject>=0.14
+scipy>=1.11
+gunicorn>=22,<24
